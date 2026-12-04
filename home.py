@@ -27,7 +27,7 @@ visualizations = [
         "title": "World Cup & July 4th",
         "icon": "⚽",
         "question": "Which stations changed during the World Cup fan fest and match days, and on July 4th?",
-        "file": "pages/2_World_Cup_and_July_4th.py",
+        "file": "pages/world-cup-visualization.py",
     },
     {
         "title": "Sports Games",

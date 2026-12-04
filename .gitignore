@@ -1,2 +1,4 @@
 .DS_Store
 .idea
+mbta.db
+__pycache__/
