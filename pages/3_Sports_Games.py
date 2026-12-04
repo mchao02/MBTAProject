@@ -37,6 +37,53 @@ north_station_totals["date"] = pd.to_datetime(
 
 st.title("TD Garden Events MBTA Data")
 
+st.subheader("Average North Station entries by event type")
+
+calendar = events.assign(date=pd.to_datetime(events["date"]).dt.date)
+
+concert_dates = calendar.loc[calendar["category"].eq("Concert"), "date"]
+bruins_dates = calendar.loc[
+    calendar["events"].isin(["Bruins", "Bruins (preseason)"]), "date"
+]
+celtics_dates = calendar.loc[
+    calendar["events"].isin(["Celtics", "Celtics (preseason)"]), "date"
+]
+
+event_weekdays = {day.weekday() for day in calendar["date"]}
+comparison_dates = [
+    day
+    for day in north_station_totals["date"].unique()
+    if day.weekday() in event_weekdays and day not in set(calendar["date"])
+]
+
+
+def average_entries_by_time(dates):
+    return (
+        north_station_totals.loc[north_station_totals["date"].isin(dates)]
+        .groupby("time_period")["gated_entries"]
+        .mean()
+    )
+
+
+overview = pd.DataFrame({
+    "Concerts": average_entries_by_time(concert_dates),
+    "Bruins": average_entries_by_time(bruins_dates),
+    "Celtics": average_entries_by_time(celtics_dates),
+    "No listed event": average_entries_by_time(comparison_dates),
+}).sort_index()
+
+st.line_chart(
+    overview,
+    y=["Concerts", "Bruins", "Celtics", "No listed event"],
+    color=["#377EB8", "#FFB81C", "#007A33", "#808080"],
+    x_label="Time of day",
+    y_label="Average North Station gated entries",
+)
+
+st.caption(
+    "Whole-day averages. Bruins and Celtics include preseason games. "
+    "October 10 is included in both teams’ averages because both played that day."
+)
 event_names = events_by_date["events"].to_dict()
 available_dates = sorted(north_station_totals["date"].unique())
 event_dates = [day for day in available_dates if day.isoformat() in event_names]
