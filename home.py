@@ -1,10 +1,5 @@
-# home.py
-# Home page for the MBTA Ridership Explorer. This is the file you run:
 #   streamlit run home.py
 # (start the API first with: uvicorn api:app --reload)
-#
-# We use st.navigation to list the pages ourselves. Each teammate's page
-# only shows up once its file exists in the pages/ folder.
 
 import os
 import requests
@@ -15,7 +10,7 @@ APP_FOLDER = os.path.dirname(os.path.abspath(__file__))
 
 st.set_page_config(page_title="MBTA Ridership Explorer", page_icon="🚇", layout="wide")
 
-# ---------- the four visualizations ----------
+# the four visualizations
 visualizations = [
     {
         "title": "Time of Day & Day of Week",
@@ -27,7 +22,7 @@ visualizations = [
         "title": "World Cup & July 4th",
         "icon": "⚽",
         "question": "Which stations changed during the World Cup fan fest and match days, and on July 4th?",
-        "file": "pages/2_World_Cup_and_July_4th.py",
+        "file": "pages/world-cup-visualization.py",
     },
     {
         "title": "Sports Games",
@@ -43,7 +38,6 @@ visualizations = [
     },
 ]
 
-# make a Streamlit page for every file that exists
 for viz in visualizations:
     full_path = os.path.join(APP_FOLDER, viz["file"])
     if os.path.exists(full_path):
@@ -59,7 +53,6 @@ def home():
         "(fare gate tap) data for every station. Pick a visualization below or use the sidebar."
     )
 
-    # check if the API is running
     try:
         response = requests.get(API_URL + "/stations", timeout=3)
         if response.status_code == 200:
@@ -72,7 +65,6 @@ def home():
 
     st.divider()
 
-    # show the cards in a 2 x 2 grid
     row1 = st.columns(2)
     row2 = st.columns(2)
     grid = [row1[0], row1[1], row2[0], row2[1]]
@@ -100,7 +92,7 @@ def home():
     st.caption("DS 3500 Final Project · Streamlit + FastAPI + SQLite")
 
 
-# ---------- build the sidebar and run the selected page ----------
+
 all_pages = [st.Page(home, title="Home", icon="🚇", default=True)]
 for viz in visualizations:
     if viz["page"] is not None:

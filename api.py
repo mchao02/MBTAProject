@@ -1,0 +1,87 @@
+# Run with: uvicorn api:app --reload
+
+import time
+import logging
+from fastapi import FastAPI, HTTPException
+
+import analysis
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("mbta-api")
+
+app = FastAPI(title="MBTA World Cup API")
+
+CACHE = {}
+CACHE_TTL_SECONDS = 600
+
+
+def get_from_cache(key):
+    if key in CACHE:
+        saved_time, saved_result = CACHE[key]
+        if time.time() - saved_time < CACHE_TTL_SECONDS:
+            logger.info("Cache hit: %s", key)
+            return saved_result
+        del CACHE[key]
+    logger.info("Cache miss: %s", key)
+    return None
+
+
+def save_to_cache(key, result):
+    CACHE[key] = (time.time(), result)
+
+
+@app.get("/stations")
+def get_stations():
+    key = "stations"
+    cached = get_from_cache(key)
+    if cached is not None:
+        return cached
+
+    result = {"stations": analysis.get_station_list()}
+    save_to_cache(key, result)
+    return result
+
+
+@app.get("/world-cup-impact")
+def get_world_cup_impact(station: str):
+    station = station.strip()
+
+    if station == "":
+        raise HTTPException(status_code=400, detail="Please provide a station name.")
+
+    if station not in analysis.get_station_list():
+        raise HTTPException(status_code=400, detail=f"Station '{station}' was not found.")
+
+    key = "world-cup-impact|" + station
+    cached = get_from_cache(key)
+    if cached is not None:
+        return cached
+
+    try:
+        result = analysis.get_world_cup_impact(station)
+    except Exception as e:
+        logger.error("Error calculating impact for %s: %s", station, e)
+        raise HTTPException(status_code=500, detail="Something went wrong while calculating the results.")
+
+    if result is None:
+        raise HTTPException(status_code=400, detail=f"No data found for '{station}'.")
+
+    save_to_cache(key, result)
+    return result
+
+
+@app.get("/all-stations-heatmap")
+def get_all_stations_heatmap():
+    key = "all-stations-heatmap"
+    cached = get_from_cache(key)
+    if cached is not None:
+        return cached
+
+    try:
+        result = analysis.get_all_stations_heatmap()
+    except Exception as e:
+        logger.error("Error building heatmap: %s", e)
+        raise HTTPException(status_code=500, detail="Something went wrong while building the heatmap.")
+
+    save_to_cache(key, result)
+    return result
