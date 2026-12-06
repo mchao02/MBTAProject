@@ -85,3 +85,8 @@ def get_all_stations_heatmap():
 
     save_to_cache(key, result)
     return result
+
+
+from station_line.station_line_api import router as station_line_router
+
+app.include_router(station_line_router)
