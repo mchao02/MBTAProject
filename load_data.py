@@ -4,6 +4,7 @@ import sqlite3
 import pandas as pd
 
 CSV_PATH = "mbta-data.csv"
+EVENTS_CSV_PATH = "td_garden_events.csv"
 DB_PATH = "mbta.db"
 
 
@@ -24,9 +25,10 @@ def clean_data(df):
     return df
 
 
-def load_to_database(df):
+def load_to_database(df, events):
     conn = sqlite3.connect(DB_PATH)
     df.to_sql("ridership", conn, if_exists="replace", index=False)
+    events.to_sql("td_garden_events", conn, if_exists="replace", index=False)
 
     conn.execute("CREATE INDEX IF NOT EXISTS idx_station ON ridership (station_name)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_date ON ridership (service_date)")
@@ -41,5 +43,8 @@ if __name__ == "__main__":
     cleaned = clean_data(raw)
     print("Rows after cleaning:", len(cleaned))
 
-    load_to_database(cleaned)
+    events = pd.read_csv(EVENTS_CSV_PATH)
+    load_to_database(cleaned, events)
+
+    print("TD Garden events loaded:", len(events))
     print("Saved to", DB_PATH)
