@@ -1,6 +1,50 @@
-.DS_Store
-.idea
-__pycache__
-.pytest_cache
-.venv
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# SQLite databases
+*.db
 *.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Generated Altair visualizations
+top_stations.html
+top_stations_by_line.html
+overall_busiest_lines.html
+avg_ridership.html
+station_rankings.html
+
+# VS Code settings
+.vscode/
+
+# macOS system files
+.DS_Store
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Log files
+*.log
+
+# Testing and coverage files
+.coverage
+htmlcov/
