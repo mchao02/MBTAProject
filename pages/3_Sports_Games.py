@@ -15,8 +15,7 @@ try:
     response.raise_for_status()
 
     overview = (
-        pd.DataFrame(response.json()["rows"])
-        .set_index("time_period")
+        pd.DataFrame(response.json()["rows"]).set_index("time_period")
         .sort_index()
     )
 except requests.RequestException as exc:
