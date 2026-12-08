@@ -1,11 +1,14 @@
 # Run with: uvicorn api:app --reload
+from station_line.station_line_api import router as station_line_router
+from tdGarden_events.api import router as td_garden_router
 
 import time
 import logging
 from fastapi import FastAPI, HTTPException
 from datetime import date
+from time_day.api import router as time_day_router
 
-import analysis
+import world_cup.analysis as analysis
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("mbta-api")
@@ -93,8 +96,13 @@ from station_line.station_line_api import router as station_line_router
 
 app.include_router(station_line_router)
 
+
 from tdGarden_events.api import router as td_garden_router
 
 app.include_router(td_garden_router)
+app.include_router(time_day_router)
+
+
+
 
 

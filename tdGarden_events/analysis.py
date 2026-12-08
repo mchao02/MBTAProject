@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DB_PATH = Path(__file__).resolve().parents[1] / "mbta.db"
+DB_PATH = Path(__file__).resolve().parents[1] / "world_cup" / "mbta.db"
 
 
 def get_north_station_totals(conn, line):

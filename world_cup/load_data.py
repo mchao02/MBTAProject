@@ -2,10 +2,12 @@
 
 import sqlite3
 import pandas as pd
+import os
 
-CSV_PATH = "mbta-data.csv"
+FOLDER = os.path.dirname(os.path.abspath(__file__))
+CSV_PATH = os.path.join(FOLDER, "..", "mbta-data.csv")
+DB_PATH = os.path.join(FOLDER, "mbta.db")
 EVENTS_CSV_PATH = "td_garden_events.csv"
-DB_PATH = "mbta.db"
 
 
 def clean_data(df):
@@ -13,7 +15,6 @@ def clean_data(df):
 
     df = df.dropna(subset=["station_name", "gated_entries"])
 
-    # 04:00 UTC is midnight in Boston, so only the date part matters
     df["service_date"] = df["service_date"].str[:10].str.replace("/", "-")
 
     df["time_period"] = df["time_period"].str.strip("()")

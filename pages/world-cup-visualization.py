@@ -153,7 +153,7 @@ st.caption(
     "How this works: we use the median day instead of the average, so a few closure or holiday days "
     "don't skew the results. A station only counts as 'clearly more' or 'less' than the system if the "
     "difference is at least 5 percentage points. "
-    "Limitations: the data starts Jun 11, so there is no 'before' period, and summer ridership changes "
+    "The data starts Jun 11, so there is no 'before' period, and summer ridership changes "
     "on its own, which is why we compare against the whole system. Gated entries only count fare gate "
     "taps (no exits, buses, or riders boarding at surface Green Line stops). Days with no data for a "
     "station are skipped."
