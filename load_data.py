@@ -1,5 +1,3 @@
-# Run once before starting the API: python load_data.py
-
 import sqlite3
 import pandas as pd
 
@@ -12,7 +10,6 @@ def clean_data(df):
 
     df = df.dropna(subset=["station_name", "gated_entries"])
 
-    # 04:00 UTC is midnight in Boston, so only the date part matters
     df["service_date"] = df["service_date"].str[:10].str.replace("/", "-")
 
     df["time_period"] = df["time_period"].str.strip("()")
