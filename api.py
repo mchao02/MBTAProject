@@ -88,46 +88,13 @@ def get_all_stations_heatmap():
     return result
 
 
-@app.get("/td-garden/overview")
-def get_td_garden_overview():
-    cache_key = "td-garden:overview"
-    cached = get_from_cache(cache_key)
-    if cached is not None:
-        return cached
-
-    result = analysis.get_td_garden_overview()
-    save_to_cache(cache_key, result)
-    return result
-
-@app.get("/td-garden/events")
-def get_td_garden_events():
-    cache_key = "td-garden:events"
-    cached = get_from_cache(cache_key)
-    if cached is not None:
-        return cached
-
-    result = analysis.get_td_garden_events()
-    save_to_cache(cache_key, result)
-    return result
-
-@app.get("/td-garden/comparison")
-def get_td_garden_comparison(event_date: date):
-    date_text = event_date.isoformat()
-    cache_key = f"td-garden:comparison:{date_text}"
-    cached = get_from_cache(cache_key)
-    if cached is not None:
-        return cached
-
-    try:
-        result = analysis.get_td_garden_comparison(date_text)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-    save_to_cache(cache_key, result)
-    return result
-
 
 from station_line.station_line_api import router as station_line_router
 
 app.include_router(station_line_router)
+
+from tdGarden_events.api import router as td_garden_router
+
+app.include_router(td_garden_router)
+
 
