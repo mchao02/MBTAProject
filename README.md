@@ -42,6 +42,6 @@ PYTHONPATH=. pytest -v
 ## Team contributions
 
 - **Narayan Sajeev**: Time of day and day of week feature (`time_day/`, `pages/1_Time_of_Day.py`) and tests (`tests/test_time_day.py`).
-- **Vinay Goenka**: World Cup ridership analysis and heatmap feature (`world_cup/`, `pages/world-cup-visualization.py`, `home.py`, `api.py`) and tests (`world_cup/test_api.py`).
+- **Vinay Goenka**: World Cup ridership analysis and heatmap feature (`world_cup/`, `pages/2_World_Cup.py`, `home.py`, `api.py`) and tests (`world_cup/test_api.py`).
 - **Matthew Chao**: TD Garden events feature (`tdGarden_events/`, `pages/3_Sports_Games.py`) and tests (`tests/test_td_garden_events.py`).
 - **Prajana Sriram**: Busiest stations and lines feature (`station_line/`, `pages/4_Busiest_Stations.py`) and tests (`tests/test_station_line.py`).
