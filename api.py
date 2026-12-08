@@ -4,6 +4,7 @@ import time
 import logging
 from fastapi import FastAPI, HTTPException
 from datetime import date
+from time_day.api import router as time_day_router
 
 import world_cup.analysis as analysis
 
@@ -130,4 +131,4 @@ def get_td_garden_comparison(event_date: date):
 from station_line.station_line_api import router as station_line_router
 
 app.include_router(station_line_router)
-
+app.include_router(time_day_router)
