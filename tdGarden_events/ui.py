@@ -4,14 +4,23 @@ import requests
 
 
 st.title("TD Garden Events MBTA Data")
+line_options = {
+    "All gated entries": "All",
+    "Green Line": "Green Line",
+    "Orange Line": "Orange Line",
+}
+
+selected_label = st.selectbox("North Station line", list(line_options))
+selected_line = line_options[selected_label]
 
 st.subheader("Average North Station entries by event type")
 
 try:
     response = requests.get(
-        "http://127.0.0.1:8000/td-garden/overview",
-        timeout=10,
-    )
+    "http://127.0.0.1:8000/td-garden/overview",
+    params={"line": selected_line},
+    timeout=10,
+)
     response.raise_for_status()
 
     overview = (
@@ -66,10 +75,13 @@ event_date = st.selectbox(
 
 try:
     response = requests.get(
-        "http://127.0.0.1:8000/td-garden/comparison",
-        params={"event_date": event_date.isoformat()},
-        timeout=10,
-    )
+    "http://127.0.0.1:8000/td-garden/comparison",
+    params={
+        "event_date": event_date.isoformat(),
+        "line": selected_line,
+    },
+    timeout=10,
+)
     response.raise_for_status()
 except requests.RequestException as exc:
     st.error(f"Could not load the event comparison: {exc}")

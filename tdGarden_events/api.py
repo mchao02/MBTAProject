@@ -11,6 +11,7 @@ router = APIRouter(prefix="/td-garden")
 
 CACHE = {}
 CACHE_TTL_SECONDS = 600
+VALID_LINES = ("All", "Green Line", "Orange Line")
 
 
 def get_from_cache(key):
@@ -31,13 +32,19 @@ def save_to_cache(key, result):
 
 
 @router.get("/overview")
-def get_td_garden_overview():
-    cache_key = "td-garden:overview"
+def get_td_garden_overview(line: str = "All"):
+    if line not in VALID_LINES:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose All, Green Line, or Orange Line.",
+        )
+
+    cache_key = f"td-garden:overview:{line}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return cached
 
-    result = analysis.get_td_garden_overview()
+    result = analysis.get_td_garden_overview(line=line)
     save_to_cache(cache_key, result)
     return result
 
@@ -55,15 +62,21 @@ def get_td_garden_events():
 
 
 @router.get("/comparison")
-def get_td_garden_comparison(event_date: date):
+def get_td_garden_comparison(event_date: date, line: str = "All"):
+    if line not in VALID_LINES:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose All, Green Line, or Orange Line.",
+        )
+
     date_text = event_date.isoformat()
-    cache_key = f"td-garden:comparison:{date_text}"
+    cache_key = f"td-garden:comparison:{date_text}:{line}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return cached
 
     try:
-        result = analysis.get_td_garden_comparison(date_text)
+        result = analysis.get_td_garden_comparison(date_text, line=line)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

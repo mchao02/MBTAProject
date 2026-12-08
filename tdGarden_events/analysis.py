@@ -1,39 +1,46 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pandas as pd
 
-DB_PATH = Path(__file__).resolve().parents[1]/"mbta.db"
+DB_PATH = Path(__file__).resolve().parents[1] / "mbta.db"
 
 
-def get_td_garden_overview(db_path=DB_PATH):
-    with sqlite3.connect(db_path) as conn:
+def get_north_station_totals(conn, line):
+    """Sum gated entries by service date and half-hour."""
+    return pd.read_sql_query(
+        """
+        SELECT service_date, time_period, SUM(gated_entries) AS gated_entries
+        FROM ridership
+        WHERE station_name = ?
+          AND (? = 'All' OR route_or_line = ?)
+        GROUP BY service_date, time_period
+        """,
+        conn,
+        params=("North Station", line, line),
+    )
+
+
+def get_td_garden_overview(db_path=DB_PATH, line="All"):
+    with closing(sqlite3.connect(db_path)) as conn:
         events = pd.read_sql_query(
             "SELECT events, date, category FROM td_garden_events",
             conn,
             parse_dates=["date"],
         )
+        totals = get_north_station_totals(conn, line)
 
-        totals = pd.read_sql_query(
-            """
-            SELECT service_date, time_period, SUM(gated_entries) AS gated_entries
-            FROM ridership
-            WHERE station_name = ?
-            GROUP BY service_date, time_period
-            """,
-            conn,
-            params=("North Station",),
-            parse_dates=["service_date"],
-        )
-
+    totals["service_date"] = pd.to_datetime(totals["service_date"])
     event_weekdays = events["date"].dt.dayofweek.unique()
+
     no_event_dates = totals.loc[
         totals["service_date"].dt.dayofweek.isin(event_weekdays)
         & ~totals["service_date"].isin(events["date"]),
         "service_date",
     ]
 
-    dates_by_line = {
+    dates_by_category = {
         "Concerts": events.loc[events["category"].eq("Concert"), "date"],
         "Bruins": events.loc[
             events["events"].isin(["Bruins", "Bruins (preseason)"]), "date"
@@ -45,7 +52,7 @@ def get_td_garden_overview(db_path=DB_PATH):
     }
 
     averages = {}
-    for label, dates in dates_by_line.items():
+    for label, dates in dates_by_category.items():
         matching = totals.loc[totals["service_date"].isin(dates)]
         averages[label] = matching.groupby("time_period")["gated_entries"].mean()
 
@@ -53,8 +60,9 @@ def get_td_garden_overview(db_path=DB_PATH):
     json_rows = overview.astype(object).where(overview.notna(), None)
     return {"rows": json_rows.to_dict("records")}
 
+
 def get_td_garden_events(db_path=DB_PATH):
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn:
         events = pd.read_sql_query(
             "SELECT date, events FROM td_garden_events ORDER BY date, rowid",
             conn,
@@ -63,26 +71,16 @@ def get_td_garden_events(db_path=DB_PATH):
     events_by_date = events.groupby("date", as_index=False).agg(
         events=("events", " | ".join),
     )
-
     return {"events": events_by_date.to_dict("records")}
 
-def get_td_garden_comparison(event_date, db_path=DB_PATH):
-    with sqlite3.connect(db_path) as conn:
+
+def get_td_garden_comparison(event_date, db_path=DB_PATH, line="All"):
+    with closing(sqlite3.connect(db_path)) as conn:
         event_dates = pd.read_sql_query(
             "SELECT DISTINCT date FROM td_garden_events",
             conn,
         )["date"]
-
-        totals = pd.read_sql_query(
-            """
-            SELECT service_date, time_period, SUM(gated_entries) AS gated_entries
-            FROM ridership
-            WHERE station_name = ?
-            GROUP BY service_date, time_period
-            """,
-            conn,
-            params=("North Station",),
-        )
+        totals = get_north_station_totals(conn, line)
 
     if event_date not in set(event_dates):
         raise ValueError("No TD Garden event is listed for that date.")
