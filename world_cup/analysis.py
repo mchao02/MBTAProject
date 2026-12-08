@@ -3,6 +3,7 @@
 import os
 import sqlite3
 import pandas as pd
+from world_cup import analysis
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mbta.db")
 
@@ -15,7 +16,7 @@ MATCH_DAYS = ["2026-06-13", "2026-06-16", "2026-06-19", "2026-06-23",
 DURING_START = "2026-06-12"
 DURING_END = "2026-07-09"
 AFTER_START = "2026-07-13"
-AFTER_END = "2026-08-23"  # before students move back in
+AFTER_END = "2026-08-23"
 
 CHART_START = "2026-06-11"
 CHART_END = "2026-08-23"
@@ -62,7 +63,6 @@ def get_daily_entries_for_system(db_path=DB_PATH):
 
 
 def rows_between(daily, start, end):
-    # dates are stored as "YYYY-MM-DD" text, so comparing strings works
     return daily[(daily["service_date"] >= start) & (daily["service_date"] <= end)]
 
 
@@ -80,14 +80,12 @@ def percent_change(new_value, old_value):
 
 
 def round_or_none(value):
-    # numpy numbers can't be turned into JSON, so convert to a normal float
     if value is None:
         return None
     return round(float(value), 1)
 
 
 def compare_to_system(station_pct, system_pct):
-    # a difference under 5 percentage points is too small to call
     if station_pct is None or system_pct is None:
         return None
     difference = station_pct - system_pct
@@ -120,7 +118,6 @@ def get_world_cup_impact(station, db_path=DB_PATH):
     during_total = len(pd.date_range(DURING_START, DURING_END))
     after_total = len(pd.date_range(AFTER_START, AFTER_END))
 
-    # enough data = at least 80% of days in both windows
     enough_data = (during_days >= 0.8 * during_total) and (after_days >= 0.8 * after_total)
 
     during_median = median_between(daily, DURING_START, DURING_END)
@@ -146,7 +143,6 @@ def get_world_cup_impact(station, db_path=DB_PATH):
         vs_system = compare_to_system(station_change, system_change)
         fan_fest_vs_system = compare_to_system(fan_fest_change, system_fan_fest_change)
 
-    # weekdays only, since weekends are always lower
     world_cup = rows_between(daily, DURING_START, DURING_END).copy()
     world_cup["weekday"] = pd.to_datetime(world_cup["service_date"]).dt.dayofweek
     weekdays = world_cup[world_cup["weekday"] < 5]
@@ -225,7 +221,6 @@ def get_all_stations_heatmap(db_path=DB_PATH):
     for station in station_list:
         station_days = daily[daily["station_name"] == station]
 
-        # same 80% rule as the station page
         during_days = len(rows_between(station_days, DURING_START, DURING_END))
         after_days = len(rows_between(station_days, AFTER_START, AFTER_END))
         if during_days < 0.8 * during_total or after_days < 0.8 * after_total:
@@ -233,7 +228,6 @@ def get_all_stations_heatmap(db_path=DB_PATH):
 
         after_rows = rows_between(station_days, AFTER_START, AFTER_END)
 
-        # compare to the same weekday so the normal weekend dip doesn't show up
         typical = {}
         for weekday in range(7):
             same_weekday = after_rows[after_rows["weekday"] == weekday]
