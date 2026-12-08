@@ -25,9 +25,9 @@ visualizations = [
         "file": "pages/world-cup-visualization.py",
     },
     {
-        "title": "Sports Games",
+        "title": "Sports Games and Concerts",
         "icon": "🏟️",
-        "question": "How does ridership near stadiums change before, during, and after games?",
+        "question": "How does ridership near stadiums change before, during, and after events at TD Garden?",
         "file": "pages/3_Sports_Games.py",
     },
     {
