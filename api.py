@@ -87,6 +87,7 @@ def get_all_stations_heatmap():
     save_to_cache(key, result)
     return result
 
+
 @app.get("/td-garden/overview")
 def get_td_garden_overview():
     cache_key = "td-garden:overview"
@@ -124,3 +125,9 @@ def get_td_garden_comparison(event_date: date):
 
     save_to_cache(cache_key, result)
     return result
+
+
+from station_line.station_line_api import router as station_line_router
+
+app.include_router(station_line_router)
+
