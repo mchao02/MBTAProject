@@ -95,4 +95,28 @@ st.caption(
     "with no listed TD Garden event."
 )
 st.line_chart(comparison, y_label="North Station gated entries")
-st.dataframe(comparison)
+
+event_entries = comparison["Event day"].dropna()
+if not event_entries.empty:
+    peak_entries = event_entries.max()
+    entry_count = f"{peak_entries:,.2f}".rstrip("0").rstrip(".")
+
+    for time_period in event_entries.index[event_entries.eq(peak_entries)]:
+        start = pd.to_datetime(time_period, format="%H:%M:%S")
+        peak_time = start.strftime("%I:%M %p").lstrip("0")
+        st.markdown(
+            f"**Busiest half-hour starting at {peak_time}** · {entry_count} gated entries"
+        )
+
+        usual_entries = comparison.at[time_period, "No-event average"]
+        extra_entries = "N/A"
+        percent_vs_usual = "N/A"
+        if pd.notna(usual_entries):
+            difference = peak_entries - usual_entries
+            extra_entries = f"{difference:+,.2f}".rstrip("0").rstrip(".")
+            if usual_entries > 0:
+                percent_vs_usual = f"{difference / usual_entries:+.1%}"
+
+        extra_metric, percent_metric = st.columns(2)
+        extra_metric.metric("Extra gated entries at the peak", extra_entries)
+        percent_metric.metric("Percent vs. usual at the peak", percent_vs_usual)
