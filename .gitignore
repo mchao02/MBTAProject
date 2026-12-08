@@ -30,6 +30,8 @@ station_rankings.html
 # VS Code settings
 .vscode/
 
+.idea
+
 # macOS system files
 .DS_Store
 
