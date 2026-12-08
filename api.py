@@ -5,7 +5,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from datetime import date
 
-import analysis
+import world_cup.analysis as analysis
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("mbta-api")
