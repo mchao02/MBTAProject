@@ -5,7 +5,6 @@ import streamlit as st
 
 API_URL = "http://127.0.0.1:8000"
 
-# the heatmap has more than Altair's default limit of 5,000 rows
 alt.data_transformers.disable_max_rows()
 
 st.title("⚽ World Cup Station Impact")
@@ -46,6 +45,7 @@ def show_comparison(station, period_name, result, station_pct, system_pct):
         st.info(text + " That's less than the system, so there's no sign of a World Cup boost here.")
 
 
+# get the station list for the dropdown
 try:
     response = requests.get(API_URL + "/stations", timeout=10)
 except requests.exceptions.ConnectionError:
@@ -64,6 +64,7 @@ if "Government Center" in stations:
 
 station = st.selectbox("Station", stations, index=default_index)
 
+# get the World Cup numbers for the picked station
 try:
     response = requests.get(API_URL + "/world-cup-impact", params={"station": station}, timeout=30)
 except requests.exceptions.ConnectionError:
@@ -118,7 +119,7 @@ fan_fest = pd.DataFrame({
 })
 matches = pd.DataFrame({"date": pd.to_datetime(data["match_days"])})
 
-# orange box = fan fest, red dashed lines = match days
+# three layers: orange box = fan fest, red dashed lines = match days, then the ridership line on top
 shade = alt.Chart(fan_fest).mark_rect(color="orange", opacity=0.15).encode(
     x="start:T",
     x2="end:T",
@@ -140,6 +141,7 @@ chart = (shade + match_lines + line).properties(height=380)
 st.altair_chart(chart)
 st.caption("Orange area = FIFA Fan Festival at City Hall Plaza (Jun 12–27). Red dashed lines = Gillette Stadium match days.")
 
+# weekday match days vs other World Cup weekdays (weekends are always lower)
 st.subheader("Match days")
 st.metric(
     "Median weekday entries on match days",
@@ -179,64 +181,31 @@ if response.status_code != 200:
 
 heatmap_data = response.json()
 
-tab1, tab2 = st.tabs(["Heatmap", "Fan fest ranking"])
+cells = pd.DataFrame(heatmap_data["rows"])
+cells["date"] = pd.to_datetime(cells["date"])
 
-with tab1:
-    cells = pd.DataFrame(heatmap_data["rows"])
-    cells["date"] = pd.to_datetime(cells["date"])
+heatmap = alt.Chart(cells).mark_rect().encode(
+    x=alt.X("monthdate(date):O", title="Date", axis=alt.Axis(labelOverlap=True, labelAngle=-45)),
+    y=alt.Y("station:N", sort=heatmap_data["station_order"], title=None),
+    # 100 (a normal day) is the white middle, red = busier, blue = quieter;
+    color=alt.Color(
+        "pct_of_typical:Q",
+        title="% of typical",
+        scale=alt.Scale(scheme="redblue", reverse=True, domain=[40, 180], domainMid=100, clamp=True),
+    ),
+    tooltip=[
+        alt.Tooltip("station:N", title="Station"),
+        alt.Tooltip("date:T", title="Date"),
+        alt.Tooltip("entries:Q", title="Entries", format=",.0f"),
+        alt.Tooltip("pct_of_typical:Q", title="% of typical", format=".0f"),
+    ],
+).properties(height=len(heatmap_data["station_order"]) * 14)
 
-    heatmap = alt.Chart(cells).mark_rect().encode(
-        x=alt.X("monthdate(date):O", title="Date", axis=alt.Axis(labelOverlap=True, labelAngle=-45)),
-        y=alt.Y("station:N", sort=heatmap_data["station_order"], title=None),
-        color=alt.Color(
-            "pct_of_typical:Q",
-            title="% of typical",
-            scale=alt.Scale(scheme="redblue", reverse=True, domain=[40, 180], domainMid=100, clamp=True),
-        ),
-        tooltip=[
-            alt.Tooltip("station:N", title="Station"),
-            alt.Tooltip("date:T", title="Date"),
-            alt.Tooltip("entries:Q", title="Entries", format=",.0f"),
-            alt.Tooltip("pct_of_typical:Q", title="% of typical", format=".0f"),
-        ],
-    ).properties(height=len(heatmap_data["station_order"]) * 14)
-
-    st.altair_chart(heatmap)
-    st.caption(
-        "Fan fest: Jun 12–27. Matches: Jun 13, 16, 19, 23, 26, 29 and Jul 9. "
-        "Solid blue blocks that are not around the World Cup are usually closures or shuttle "
-        "service (for example the Green Line Medford branch in June and the northern Red Line "
-        "in late July), so those stations' numbers are not a World Cup effect. "
-        "Stations with less than 80% of days are not shown."
-    )
-
-with tab2:
-    ranking = pd.DataFrame(heatmap_data["ranking"])
-    system_pct = heatmap_data["system_fan_fest_change_pct"]
-
-    bars = alt.Chart(ranking).mark_bar().encode(
-        x=alt.X("fan_fest_change_pct:Q", title="Change during fan fest vs. after (%)"),
-        y=alt.Y("station:N", sort=heatmap_data["station_order"], title=None),
-        color=alt.Color(
-            "vs_system:N",
-            title="Compared with system",
-            scale=alt.Scale(
-                domain=["higher", "about the same", "lower"],
-                range=["#2e7d32", "#9e9e9e", "#c62828"],
-            ),
-        ),
-        tooltip=[
-            alt.Tooltip("station:N", title="Station"),
-            alt.Tooltip("fan_fest_change_pct:Q", title="Change (%)", format="+.1f"),
-            alt.Tooltip("vs_system:N", title="Compared with system"),
-        ],
-    )
-    system_line = alt.Chart(pd.DataFrame({"x": [system_pct]})).mark_rule(
-        color="gray", strokeDash=[4, 4]
-    ).encode(x="x:Q")
-
-    st.altair_chart((bars + system_line).properties(height=len(ranking) * 14))
-    st.caption(
-        f"Dashed line = whole system ({format_pct(system_pct)}). Red means the station grew less "
-        "than the system, not necessarily that it went down."
-    )
+st.altair_chart(heatmap)
+st.caption(
+    "Fan fest: Jun 12–27. Matches: Jun 13, 16, 19, 23, 26, 29 and Jul 9. "
+    "Solid blue blocks that are not around the World Cup are usually closures or shuttle "
+    "service (for example the Green Line Medford branch in June and the northern Red Line "
+    "in late July), so those stations' numbers are not a World Cup effect. "
+    "Stations with less than 80% of days are not shown."
+)

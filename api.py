@@ -20,6 +20,7 @@ CACHE_TTL_SECONDS = 600
 
 
 def get_from_cache(key):
+    # return the saved result if it's under 10 min old
     if key in CACHE:
         saved_time, saved_result = CACHE[key]
         if time.time() - saved_time < CACHE_TTL_SECONDS:
@@ -33,7 +34,7 @@ def get_from_cache(key):
 def save_to_cache(key, result):
     CACHE[key] = (time.time(), result)
 
-
+# list of every station
 @app.get("/stations")
 def get_stations():
     key = "stations"
@@ -73,7 +74,7 @@ def get_world_cup_impact(station: str):
     save_to_cache(key, result)
     return result
 
-
+# data for the all-stations heatmap & fan fest ranking
 @app.get("/all-stations-heatmap")
 def get_all_stations_heatmap():
     key = "all-stations-heatmap"
