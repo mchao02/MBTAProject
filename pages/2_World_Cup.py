@@ -187,7 +187,7 @@ cells["date"] = pd.to_datetime(cells["date"])
 heatmap = alt.Chart(cells).mark_rect().encode(
     x=alt.X("monthdate(date):O", title="Date", axis=alt.Axis(labelOverlap=True, labelAngle=-45)),
     y=alt.Y("station:N", sort=heatmap_data["station_order"], title=None),
-    # 100 (a normal day) is the white middle, red = busier, blue = quieter;
+    # 100 (a normal day) is the white middle, red = busier, blue = quieter; 
     color=alt.Color(
         "pct_of_typical:Q",
         title="% of typical",
