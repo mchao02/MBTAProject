@@ -1,56 +1,53 @@
-import json
+import logging
 import os
-import fakeredis
+import time
 from fastapi import APIRouter
 from time_day.analysis import load_mbta_sqlite, query_time_day
 
-# Define API router
+# Set up logger and router
+logger = logging.getLogger("mbta-api")
 router = APIRouter(prefix='/time-day', tags=['time-day'])
 
-# Define time to load
-TTL = 300
-# Define cache client
-cache_client = fakeredis.FakeRedis()
+# In-memory cache with 10 min TTL to match the rest of the API
+CACHE = {}
+CACHE_TTL_SECONDS = 600
 
-# Create summary endpoint
+
+def get_from_cache(key):
+    # Return cached result if still within TTL window
+    if key in CACHE:
+        saved_time, saved_result = CACHE[key]
+        if time.monotonic() - saved_time < CACHE_TTL_SECONDS:
+            logger.info("Cache hit: %s", key)
+            return saved_result
+        del CACHE[key]
+    logger.info("Cache miss: %s", key)
+    return None
+
+
+def save_to_cache(key, result):
+    # Save result with current monotonic timestamp
+    CACHE[key] = (time.monotonic(), result)
+
+
 @router.get('/summary')
 def summary(day_of_week='All', route_or_line='All'):
-    # Define paths
+    # Database and source CSV paths
     db_path = 'mbta.sqlite'
     csv_path = 'mbta-data.csv'
     table_name = 'mbta_entries'
 
-    # Form cache key
+    # Include filter parameters in cache key
     key = f'time_day:{table_name}:{day_of_week}:{route_or_line}'
-    # Get cached value
-    cached = cache_client.get(key)
-    # Check if cache is empty
+    cached = get_from_cache(key)
     if cached is not None:
-        # Load cached value
-        output = json.loads(cached)
-        # Update tracker variable
-        output['cached'] = True
-        return output
+        return cached
 
-    # If database doesn't exist
+    # Build sqlite file on first query if missing
     if not os.path.exists(db_path):
-        # Load database
         load_mbta_sqlite(csv_path, db_path, table_name)
 
-    # Get data passing in parameters
+    # Run query and store result in cache
     data = query_time_day(db_path, table_name, day_of_week, route_or_line)
-
-    # Update cache with data as JSON
-    cache_client.set(key, json.dumps(data), ex=TTL)
-
-    output = dict(data)
-    # Update tracker variable
-    output['cached'] = False
-    return output
-
-# Create endpoint to clear cache
-@router.post('/cache/clear')
-def clear_cache():
-    # Clear cache
-    cache_client.flushdb()
-    return {'status': 'cleared'}
+    save_to_cache(key, data)
+    return data

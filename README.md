@@ -6,7 +6,7 @@ App for exploring MBTA gated station entries from June 11 to October 31, 2026 us
 
 1. Install the libraries:
 ```bash
-pip install -r requirements.txt fakeredis
+pip install -r requirements.txt
 ```
 
 2. Put `mbta-data.csv` and `td_garden_events.csv` in the main folder.
@@ -36,8 +36,7 @@ PYTHONPATH=. pytest -v
 
 ## Caching
 
-- `/time-day/*` caches responses in `fakeredis` keyed by table, day of week, and line with a 300 second TTL (or `POST /time-day/cache/clear` to clear it).
-- Other endpoints cache responses in memory with a 600 second TTL keyed by endpoint and query parameters.
+All endpoints cache responses in memory with a 600 second TTL keyed by route and query parameters.
 
 ## Team contributions
 

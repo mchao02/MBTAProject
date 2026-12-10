@@ -2,8 +2,8 @@ import pandas as pd
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from time_day import api as time_day_api
 from time_day.analysis import get_time_window, load_mbta_sqlite, parse_hour, query_time_day
-from time_day.api import cache_client, router
 
 
 # Define helper tests
@@ -55,24 +55,25 @@ def test_sqlite_query(tmp_path):
 
 # Test cache
 def test_endpoint_cache():
-    # Clear cache
-    cache_client.flushdb()
+    # Clear cache before test
+    time_day_api.CACHE.clear()
 
     app = FastAPI()
     # Include router
-    app.include_router(router)
+    app.include_router(time_day_api.router)
     client = TestClient(app)
 
-    # Get response 1
+    # First request should populate cache
     r1 = client.get('/time-day/summary', params={'day_of_week': 'Friday'})
-    # Ensure successful code
     assert r1.status_code == 200
-    # Ensure uncached
-    assert r1.json()['cached'] is False
+    key = 'time_day:mbta_entries:Friday:All'
+    assert key in time_day_api.CACHE
 
-    # Get response 2
+    # Second request should reuse cached timestamp and data
+    saved_time_first = time_day_api.CACHE[key][0]
     r2 = client.get('/time-day/summary', params={'day_of_week': 'Friday'})
-    # Ensure successful code
+    saved_time_second = time_day_api.CACHE[key][0]
+
     assert r2.status_code == 200
-    # Ensure cached
-    assert r2.json()['cached'] is True
+    assert r1.json() == r2.json()
+    assert saved_time_first == saved_time_second
